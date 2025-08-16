@@ -42,8 +42,8 @@ export default function ExcelProcessor() {
       } else {
         toast({
           variant: 'destructive',
-          title: 'Invalid File Type',
-          description: 'Please upload a valid Excel file (.xls, .xlsx).',
+          title: 'Tipo de archivo no válido',
+          description: 'Por favor, sube un archivo de Excel válido (.xls, .xlsx).',
         });
       }
   }
@@ -77,8 +77,8 @@ export default function ExcelProcessor() {
     if (!file) {
       toast({
         variant: 'destructive',
-        title: 'No File Selected',
-        description: 'Please select an Excel file to process.',
+        title: 'Ningún archivo seleccionado',
+        description: 'Por favor, selecciona un archivo de Excel para procesar.',
       });
       return;
     }
@@ -95,16 +95,16 @@ export default function ExcelProcessor() {
         const result = await processExcelFile(input);
         setResultDataUri(result.folderDataUri);
         toast({
-          title: 'Processing Complete',
-          description: 'Your files are ready for download.',
+          title: 'Procesamiento completo',
+          description: 'Tus archivos están listos para descargar.',
         });
       } catch (error) {
         console.error(error);
         toast({
           variant: 'destructive',
-          title: 'Processing Failed',
+          title: 'El procesamiento falló',
           description:
-            error instanceof Error ? error.message : 'An unknown error occurred.',
+            error instanceof Error ? error.message : 'Ocurrió un error desconocido.',
         });
       } finally {
         setIsLoading(false);
@@ -114,8 +114,8 @@ export default function ExcelProcessor() {
       console.error(error);
       toast({
         variant: 'destructive',
-        title: 'File Read Error',
-        description: 'Could not read the selected file.',
+        title: 'Error al leer el archivo',
+        description: 'No se pudo leer el archivo seleccionado.',
       });
       setIsLoading(false);
     };
@@ -127,14 +127,14 @@ export default function ExcelProcessor() {
   };
 
   return (
-    <Card className="w-full max-w-2xl shadow-2xl bg-card">
+    <Card className="w-full max-w-2xl shadow-2xl bg-card text-card-foreground">
       <CardHeader className="text-center p-8">
         <div className="mx-auto bg-primary/10 p-4 rounded-full w-fit">
           <FileSpreadsheet className="w-10 h-10 text-primary" />
         </div>
-        <CardTitle className="text-3xl font-bold mt-4">Excel Splitter Pro</CardTitle>
+        <CardTitle className="text-3xl font-bold mt-4">Separador Insumos_Backdata</CardTitle>
         <CardDescription className="text-lg text-muted-foreground">
-          Upload an Excel file to split it into multiple files by month and year.
+          Sube un archivo de Excel para dividirlo en múltiples archivos por mes y año.
         </CardDescription>
       </CardHeader>
       <CardContent className="px-8 py-6">
@@ -169,9 +169,9 @@ export default function ExcelProcessor() {
                 />
                 <UploadCloud className="w-12 h-12 text-muted-foreground mb-4" />
                 <p className="mb-2 text-sm text-center text-muted-foreground">
-                    <span className="font-semibold text-primary">Click to upload</span> or drag and drop
+                    <span className="font-semibold text-primary">Haz clic para subir</span> o arrastra y suelta
                 </p>
-                <p className="text-xs text-muted-foreground">Excel files (.xlsx, .xls)</p>
+                <p className="text-xs text-muted-foreground">Archivos de Excel (.xlsx, .xls)</p>
             </label>
         )}
       </CardContent>
@@ -186,21 +186,21 @@ export default function ExcelProcessor() {
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-6 w-6 animate-spin" />
-                Processing...
+                Procesando...
               </>
             ) : (
-              'Process File'
+              'Procesar archivo'
             )}
           </Button>
         ) : (
           <Button
             asChild
             size="lg"
-            className="w-full max-w-xs text-lg py-6 bg-accent text-accent-foreground hover:bg-accent/90"
+            className="w-full max-w-xs text-lg py-6 bg-green-500 text-white hover:bg-green-600"
           >
             <a href={resultDataUri} download="processed_files.zip">
               <Download className="mr-2 h-6 w-6" />
-              Download Files
+              Descargar archivos
             </a>
           </Button>
         )}
