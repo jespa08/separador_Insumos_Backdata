@@ -10,6 +10,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import * as XLSX from 'xlsx';
+import * as JSZip from 'jszip';
 
 const ProcessExcelInputSchema = z.object({
   excelFile: z
@@ -37,10 +38,10 @@ const processExcelFlow = ai.defineFlow(
   },
   async input => {
     const excelData = Buffer.from(input.excelFile.split(',')[1], 'base64');
-    const workbook = XLSX.read(excelData);
+    const workbook = XLSX.read(excelData, {type: 'buffer', cellDates: true});
     const sheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[sheetName];
-    const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 'array'}) as any[][];
+    const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1}) as any[][];
 
     // Get current date
     const currentDate = new Date();
@@ -51,27 +52,36 @@ const processExcelFlow = ai.defineFlow(
 
     // Process data
     const header = jsonData[0] as string[];
+    const fechaOlaIndex = header.indexOf('fecha_ola');
+    const accionIndex = header.indexOf('accion');
+    const razonIndex = header.indexOf('razon');
+    const revisadoIndex = header.indexOf('revisado');
+    
     const dataRows = jsonData.slice(1) as any[][];
 
     const groupedData: {[key: string]: any[][]} = {};
 
     dataRows.forEach(row => {
-      const dateOla = row[0];
-      if (dateOla) {
-        const date = new Date(dateOla);
-        const monthName = date.toLocaleString('default', {month: 'long'});
+      const dateOlaValue = row[fechaOlaIndex];
+      if (dateOlaValue) {
+        const date = new Date(dateOlaValue);
+        // Add a day to the date to avoid issues with timezone
+        date.setDate(date.getDate() + 1);
+        const monthName = date.toLocaleString('es-ES', {month: 'long'});
         const year = date.getFullYear();
-        const key = `${monthName}_${year}`;
-
+        const key = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)}_${year}`;
+        
         if (!groupedData[key]) {
-          groupedData[key] = [header.filter(h => h !== 'fecha_ola')]; //remove fecha_ola column
+          // Create new header without 'fecha_ola'
+          const newHeader = header.filter((_h, index) => index !== fechaOlaIndex);
+          groupedData[key] = [newHeader];
         }
 
-        const newRow = row.filter((_val, index) => header[index] !== 'fecha_ola'); //remove fecha_ola column
-        newRow[header.indexOf('accion')] = 'Actualizar';
-        newRow[header.indexOf('razon')] = formattedDate;
-        newRow[header.indexOf('revisado')] = 1;
-
+        const newRow = row.filter((_val, index) => index !== fechaOlaIndex);
+        if (accionIndex !== -1) newRow[header.indexOf('accion')] = 'Actualizar';
+        if (razonIndex !== -1) newRow[header.indexOf('razon')] = formattedDate;
+        if (revisadoIndex !== -1) newRow[header.indexOf('revisado')] = 1;
+        
         groupedData[key].push(newRow);
       }
     });
@@ -86,17 +96,16 @@ const processExcelFlow = ai.defineFlow(
     }
 
     // Generate zip
-    const zip = await import('jszip');
-    const zipFile = new zip.default();
-
+    const zip = new JSZip();
+    
     for (const key in workbooks) {
       const fileName = `Insumo_Backdata_Sl_${key}.xlsx`;
       const wb = workbooks[key];
       const excelBinary = XLSX.write(wb, {bookType: 'xlsx', type: 'base64'});
-      zipFile.file(fileName, excelBinary, {base64: true});
+      zip.file(fileName, excelBinary, {base64: true});
     }
 
-    const zipData = await zipFile.generateAsync({type: 'base64'});
+    const zipData = await zip.generateAsync({type: 'base64'});
     const zipDataUri = `data:application/zip;base64,${zipData}`;
 
     return {folderDataUri: zipDataUri};
