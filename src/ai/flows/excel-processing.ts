@@ -53,9 +53,6 @@ const processExcelFlow = ai.defineFlow(
     // Process data
     const header = jsonData[0] as string[];
     const fechaOlaIndex = header.indexOf('fecha_ola');
-    const accionIndex = header.indexOf('accion');
-    const razonIndex = header.indexOf('razon');
-    const revisadoIndex = header.indexOf('revisado');
     
     const dataRows = jsonData.slice(1) as any[][];
 
@@ -68,20 +65,35 @@ const processExcelFlow = ai.defineFlow(
         // Add a day to the date to avoid issues with timezone
         date.setDate(date.getDate() + 1);
         const monthName = date.toLocaleString('es-ES', {month: 'long'});
-        const year = date.getFullYear();
-        const key = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)}_${year}`;
+        const currentYear = date.getFullYear();
+        const key = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)}_${currentYear}`;
         
+        // Create new header without 'fecha_ola'
+        const newHeader = header.filter((_h, index) => index !== fechaOlaIndex);
+
         if (!groupedData[key]) {
-          // Create new header without 'fecha_ola'
-          const newHeader = header.filter((_h, index) => index !== fechaOlaIndex);
           groupedData[key] = [newHeader];
         }
 
-        const newRow = row.filter((_val, index) => index !== fechaOlaIndex);
-        if (accionIndex !== -1) newRow[header.indexOf('accion')] = 'Actualizar';
-        if (razonIndex !== -1) newRow[header.indexOf('razon')] = formattedDate;
-        if (revisadoIndex !== -1) newRow[header.indexOf('revisado')] = 1;
-        
+        const newRow: any[] = [];
+        const accionIndex = header.indexOf('accion');
+        const razonIndex = header.indexOf('razon');
+        const revisadoIndex = header.indexOf('revisado');
+
+        header.forEach((h, index) => {
+            if (index === fechaOlaIndex) return;
+
+            if (index === accionIndex) {
+                newRow.push('Actualizar');
+            } else if (index === razonIndex) {
+                newRow.push(formattedDate);
+            } else if (index === revisadoIndex) {
+                newRow.push(1);
+            } else {
+                newRow.push(row[index]);
+            }
+        });
+
         groupedData[key].push(newRow);
       }
     });
